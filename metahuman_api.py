@@ -432,7 +432,6 @@ def retarget_metahuman_animation_sequence(fbx_path, namespace=DEFAULT_NAMESPACE,
 	start_frame, end_frame = get_key_frame_range(root_joint)
 	
 	# Take the mapping data and copy animation keys over to the proper control.channel
-	blend_weighted_nodes = []
 	controls_attrs_to_bake = []
 	for controller in controllers:
 		for control_attr, expression_data in controller.control_mapping.items():
@@ -459,7 +458,14 @@ def retarget_metahuman_animation_sequence(fbx_path, namespace=DEFAULT_NAMESPACE,
 				bw_node = pm.createNode('blendWeighted')
 				for i, anim_curve in enumerate(anim_curves):
 					anim_curve.output.connect(bw_node.input[i])
-				bw_node.output.connect(control_attr)
+				
+				# If this channel is already driven, disconnect existing driver(s) first.
+				if control_attr.isDestination():  # quick check for “has incoming connection
+					# get the source attribute plugs connected into control_attr
+					for src_plug in control_attr.inputs(plugs=True): 
+						pm.disconnectAttr(src_plug, control_attr)
+
+				bw_node.output.connect(control_attr, force=True)
 				controls_attrs_to_bake.append(control_attr)
 			else:
 				for index, (expression, driver_value) in enumerate(expression_data):
@@ -474,7 +480,6 @@ def retarget_metahuman_animation_sequence(fbx_path, namespace=DEFAULT_NAMESPACE,
 									logger.error('Failed to paste keys to {}'.format(control_attr))
 					else:
 						logger.warning('{} does not have {} in the name. This will be skipped!'.format(root_joint, expression))
-	
 	# Bake controls
 	pm.bakeResults(controls_attrs_to_bake, 
 					time=[int(start_frame), int(end_frame)], 
@@ -489,7 +494,6 @@ def retarget_metahuman_animation_sequence(fbx_path, namespace=DEFAULT_NAMESPACE,
 					disableImplicitControl=True)
 				
 	# Clean up
-	pm.delete(blend_weighted_nodes) 	
 	pm.delete(new_nodes)
 
 	pm.playbackOptions(animationStartTime=int(start_frame), animationEndTime=int(end_frame))
