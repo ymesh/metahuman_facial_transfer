@@ -279,6 +279,8 @@ def export_fbx_animation(fbx_path, namespace=DEFAULT_NAMESPACE):
 	face_controls = get_face_controls(namespace)
 	if not face_controls:
 		return []
+	# Store current scene namespace
+	scene_namespace = pm.Namespace.getCurrent()
 
 	start_frame, end_frame = get_key_frame_ranges(face_controls)
 	pm.bakeResults(face_controls,
@@ -327,6 +329,8 @@ def export_fbx_animation(fbx_path, namespace=DEFAULT_NAMESPACE):
 	pm.mel.eval('FBXExport -f "{}" -s'.format(fbx_path))
 	if controls:
 		pm.delete(controls)
+	# Restore current scene namespace
+	pm.Namespace(scene_namespace).setCurrent()
 	return face_controls
 
 def get_root_joint(joint_list):

@@ -242,7 +242,8 @@ class UI(MayaQWidgetBaseMixin, QtWidgets.QWidget):
 		self._current_mh_name = file_name[0]
 		self.mh_name.setText(self._current_mh_name)
 		self._current_namespace = embedded_node.namespace()
-		pm.Namespace(embedded_node.namespace()).setCurrent()
+		# NOTE: Skip namespace override as self._current_namespace is used in all API calls 
+		# pm.Namespace(embedded_node.namespace()).setCurrent()
 	
 	def import_metahuman_animation(self, transfer_type):
 		'''
